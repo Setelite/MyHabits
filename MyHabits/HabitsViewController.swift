@@ -8,7 +8,7 @@
 import UIKit
 
 class HabitsViewController: UIViewController {
-
+    
     private let collectionView: UICollectionView = {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .vertical
@@ -16,21 +16,43 @@ class HabitsViewController: UIViewController {
         layout.sectionInset = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
         return UICollectionView(frame: .zero, collectionViewLayout: layout)
     }()
-
+    
     override func viewDidLoad() {
         super.viewDidLoad()
+        
         view.backgroundColor = .systemBackground
+        title = "Привычки"
 
         navigationItem.rightBarButtonItem = UIBarButtonItem(
-            image: UIImage(systemName: "plus"),
-            style: .plain,
+            barButtonSystemItem: .add,
             target: self,
             action: #selector(addHabit)
         )
 
         setupCollectionView()
+
+        // Подписка на уведомления о добавлении/редактировании привычек
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(reloadData),
+            name: NSNotification.Name("habitAddedOrUpdated"),
+            object: nil
+        )
     }
 
+    // Обновление данных
+    @objc private func reloadData() {
+        collectionView.reloadData()
+    }
+
+    // Обязательно отписываемся, чтобы не было утечек
+    deinit {
+        NotificationCenter.default.removeObserver(self,
+                                                  name: NSNotification.Name("habitAddedOrUpdated"),
+                                                  object: nil)
+    }
+
+    
     private func setupCollectionView() {
         view.addSubview(collectionView)
         collectionView.translatesAutoresizingMaskIntoConstraints = false
@@ -40,11 +62,11 @@ class HabitsViewController: UIViewController {
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
-
+        
         collectionView.backgroundColor = .systemGroupedBackground
         collectionView.delegate = self
         collectionView.dataSource = self
-
+        
         collectionView.register(
             ProgressCollectionViewCell.self,
             forCellWithReuseIdentifier: ProgressCollectionViewCell.identifier
@@ -59,13 +81,17 @@ class HabitsViewController: UIViewController {
             withReuseIdentifier: SectionHeader.identifier
         )
     }
-
+    
     @objc private func addHabit() {
         let vc = HabitViewController()
         let nav = UINavigationController(rootViewController: vc)
         present(nav, animated: true)
     }
-}
+    
+    // Обновление данных после добавления/редактирования
+   // @objc private func reloadData() {
+     //   collectionView.reloadData()
+    }
 
 
 extension HabitsViewController: UICollectionViewDelegate, UICollectionViewDelegateFlowLayout, UICollectionViewDataSource {
@@ -106,7 +132,6 @@ extension HabitsViewController: UICollectionViewDelegate, UICollectionViewDelega
         }
     }
     
-    // Размеры ячеек
     func collectionView(_ collectionView: UICollectionView,
                         layout collectionViewLayout: UICollectionViewLayout,
                         sizeForItemAt indexPath: IndexPath) -> CGSize {
@@ -138,6 +163,7 @@ extension HabitsViewController: UICollectionViewDelegate, UICollectionViewDelega
         }
         return .zero
     }
+    
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         if indexPath.section == 1 {
             let habit = HabitsStore.shared.habits[indexPath.item]
@@ -145,11 +171,4 @@ extension HabitsViewController: UICollectionViewDelegate, UICollectionViewDelega
             navigationController?.pushViewController(detailsVC, animated: true)
         }
     }
-
-    
-    
-    
-    
-    
-    
 }

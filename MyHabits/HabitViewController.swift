@@ -201,17 +201,38 @@ class HabitViewController: UIViewController {
         let color = colorButton.backgroundColor ?? .systemOrange
         let date = datePicker.date
 
+        // Проверка на пустое название
+        guard !name.trimmingCharacters(in: .whitespaces).isEmpty else {
+            let alert = UIAlertController(title: "Ошибка",
+                                          message: "Введите название привычки",
+                                          preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            present(alert, animated: true)
+            return
+        }
+
         if let editingHabit = habit {
+            // Редактирование существующей привычки
             editingHabit.name = name
             editingHabit.color = color
             editingHabit.date = date
+            store.save()
         } else {
+            // Создание новой привычки
             let newHabit = Habit(name: name, date: date, color: color)
             store.habits.append(newHabit)
+            store.save()
+            
+            // Сообщаем другим экранам об изменениях
+            NotificationCenter.default.post(
+                name: NSNotification.Name("habitAddedOrUpdated"),
+                object: nil
+            )
         }
 
         dismiss(animated: true)
     }
+
 
     @objc private func colorTapped() {
         let picker = UIColorPickerViewController()
